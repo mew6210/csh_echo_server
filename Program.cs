@@ -6,17 +6,17 @@ namespace csh_echo_server
 
     public class Program
     {
-        static void RunSocketThread(Socket clientSock)
+        static async Task RunSocketThread(Socket clientSock)
         {
             byte[] buffer = new byte[2048];
             while (true)
             {
-                int bytes = clientSock.Receive(buffer);
-                clientSock.Send(buffer,bytes,SocketFlags.None);
+                int bytes = await clientSock.ReceiveAsync(buffer);
+                await clientSock.SendAsync(buffer.AsMemory(0,bytes));
             }
         }
 
-        static void Main()
+        static async Task Main()
         {
             Socket socket = new(SocketType.Stream, ProtocolType.Tcp);
             
@@ -26,9 +26,8 @@ namespace csh_echo_server
             socket.Listen();
             while (true)
             {
-                Socket clientSocket = socket.Accept();
-                Thread clientThread = new (() => RunSocketThread(clientSocket));
-                clientThread.Start();
+                Socket clientSocket = await socket.AcceptAsync();
+                _ = RunSocketThread(clientSocket);
                 Console.WriteLine("Client connected!");
             }
         }
